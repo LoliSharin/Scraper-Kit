@@ -1,0 +1,63 @@
+app:
+  # Режим работы: batch (разовый сбор + выгрузка файла) или watch (круглосуточный мониторинг)
+  mode: batch
+  # Уровень логов: debug | info | warn | error
+  log_level: info
+  # Папка для сохранения проблемных HTML при ошибках парсинга / деградации вёрстки
+  debug_dump_dir: ./data/debug
+  debug_dump_limit: 30
+
+defaults:
+  interval: 10m
+  workers: 4
+  # Адаптивный лимитер (AIMD): плавно снижает скорость при 429/задержках и восстанавливает обратно
+  rps: 1.5
+  min_rps: 0.2
+  max_rps: 3.0
+  retry_max: 3
+  retry_base_delay: 1s
+  timeout: 20s
+  min_price_drop_percent: 5
+  user_agents:
+    - "ScraperKit/1.0 (+https://github.com/scraper-kit)"
+  circuit_breaker:
+    failure_threshold: 5
+    cooldown: 15m
+  quality_gate:
+    min_items_per_page: 1
+    min_valid_price_ratio: 0.7
+    # Подавлять ложные алерты, если цена упала более чем на 95% (часто признак сбоя селектора)
+    max_price_drop_anomaly: 95
+
+# Опциональный пул прокси (http://user:pass@host:port или socks5://user:pass@host:port)
+proxies: []
+
+export:
+  # Формат выгрузки в режиме batch: xlsx или csv
+  format: xlsx
+  dir: ./data/exports
+
+sources:
+  - name: demo
+    adapter: demo
+    enabled: true
+    # Внешний YAML-профиль селекторов (поддерживает горячую перезагрузку через /reload или SIGHUP)
+    profile: ./configs/sites/demo.yaml
+    # Основной транспорт: http
+    fetcher: http
+    # Цепочка запасных транспортов (заполняется после подключения дополнительных Fetcher)
+    fallback_fetchers: []
+    start_urls:
+      - "https://books.toscrape.com/"
+    interval: 10m
+    workers: 2
+    rps: 1.5
+    max_pages: 3
+    max_items: 60
+    min_price_drop_percent: 5
+    # Дополнительные ключи из Item.Attributes, которые попадут отдельными колонками в XLSX/CSV
+    export_columns:
+      - rating
+    quality_gate:
+      min_items_per_page: 5
+      min_valid_price_ratio: 0.8

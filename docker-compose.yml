@@ -1,0 +1,11 @@
+services:
+  scraper:
+    build: .
+    container_name: scraper-kit
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./configs:/app/configs:ro
+      - ./data:/app/data

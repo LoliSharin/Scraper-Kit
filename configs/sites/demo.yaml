@@ -1,0 +1,73 @@
+name: demo
+currency: GBP
+
+# Extraction priority pyramid:
+# 1. json_ld (Schema.org structured data — survives almost all visual redesigns)
+# 2. dom     (fallback CSS selector chains + regex fallback over card text)
+strategy_order:
+  - json_ld
+  - dom
+
+pagination:
+  attr: href
+  next_selectors:
+    - "li.next a"
+    - "ul.pager .next a"
+    - "a[rel='next']"
+
+dom:
+  # Ordered from most specific to broader fallback containers.
+  card_selectors:
+    - "article.product_pod"
+    - ".product_pod"
+    - "ol.row > li"
+
+  fields:
+    title:
+      required: true
+      attr: title
+      selectors:
+        - "h3 a"
+        - "a[title]"
+
+    url:
+      required: true
+      attr: href
+      selectors:
+        - "h3 a"
+        - ".image_container a"
+        - "a[href]"
+
+    price:
+      required: true
+      selectors:
+        - ".product_price p.price_color"
+        - "p.price_color"
+        - ".price"
+      # Last-resort regex over card text if price classes are renamed during a sale.
+      regex_fallback: '£\s*\d+(?:\.\d{2})?'
+
+    in_stock:
+      required: false
+      selectors:
+        - ".product_price p.instock.availability"
+        - "p.availability"
+      true_contains:
+        - "in stock"
+        - "available"
+      false_contains:
+        - "out of stock"
+        - "unavailable"
+
+    rating:
+      required: false
+      attr: class
+      selectors:
+        - "p.star-rating"
+        - "[class*='star-rating']"
+      value_map:
+        One: "1"
+        Two: "2"
+        Three: "3"
+        Four: "4"
+        Five: "5"
